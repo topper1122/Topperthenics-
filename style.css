@@ -1,0 +1,65 @@
+/* Hallmark · shape: app screen · genre: playful · theme: brand · redesign: full
+ * paper: oklch(0.16 0.01 80) · accent: oklch(0.80 0.14 80) · display: Gaegu · body: IBM Plex Mono
+ * nav: flat bottom tab bar with drawn icons · signature: the bird that hangs, pulls up and handstands · states: default, hover, active, focus, selected, done
+ * axes: ink-on-paper/hand/none · posture: settled · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P3 H3 E3 S3 R3 V3 · weakest: V, the month screen is a plain grid */
+:root{--font-hand:'Gaegu','Comic Sans MS',cursive,sans-serif;--font-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;--bg:#12100d;--card:#1a1713;--fg:#f3ecda;--mut:#9a917c;--line:#3a352b;--acc:#f4b942;--acc-ink:#12100d;--shoe:#f3ecda;--scrim:oklch(0.12 0.01 80 / .6);--ease:cubic-bezier(.16,1,.3,1)}
+:root[data-theme=light]{--bg:#f4efe6;--card:#fbf8f2;--fg:#1f1b16;--mut:#6f665a;--line:#cfc6b5;--acc:#d63a40;--acc-ink:#fffaf3;--shoe:#fff}
+*{box-sizing:border-box;margin:0}
+html,body{overflow-x:clip}
+body{background:var(--bg);color:var(--fg);font:18px/1.3 var(--font-hand);padding:16px 16px 112px;max-width:560px;margin:auto}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:1.5px solid var(--fg);border-radius:99px;padding:4px 16px;transition:transform .16s var(--ease)}
+button:hover{transform:rotate(-1.2deg) translateY(-1px)}button:active{transform:translateY(2px)}
+:focus-visible{outline:2px solid var(--fg);outline-offset:4px}
+h1{font-size:34px;line-height:1;margin-bottom:4px}h2,h3{font-size:22px;font-weight:700}
+.sub,.lbl,small{color:var(--mut)}.num{font-family:var(--font-mono)}.row{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.top{padding-bottom:16px;border-bottom:1.5px dashed var(--line);margin-bottom:16px}
+.card{background:var(--card);border:1.5px solid var(--fg);border-radius:18px 14px 20px 12px;padding:16px;margin-bottom:16px}
+.sel{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.hero{display:flex;gap:16px;align-items:center}.hero .big{font-size:34px;white-space:nowrap;color:var(--acc)}
+.mas{overflow:visible;color:var(--fg);flex:none}.mas .eyes{animation:blink 5s infinite;transform-box:fill-box;transform-origin:center}
+.mas.bob{animation:bob 3.2s ease-in-out infinite}.mas.jump{animation:jump .8s var(--ease)}.mas.squash{animation:squash .45s var(--ease)}
+.zz{animation:zz 2.4s ease-in-out infinite}.z2{animation-delay:.6s}
+@keyframes bob{50%{translate:0 -4px}}@keyframes blink{0%,94%,100%{scale:1}97%{scale:1 .1}}@keyframes zz{50%{opacity:.2;translate:0 -3px}}
+@keyframes jump{0%{translate:0 0}30%{translate:0 -22px;scale:1 1.06}60%{translate:0 0;scale:1.08 .92}100%{translate:0 0;scale:1}}
+@keyframes squash{0%{scale:1}35%{scale:1.12 .86}100%{scale:1}}
+.ring{flex:none}.ring text{font-family:var(--font-mono)}
+.strip{display:flex;gap:4px;margin:16px 0}
+.dd{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:4px 0;border-radius:14px;border:1.5px solid transparent}
+.dd small{font-size:16px}.dd b{font-weight:400;font-size:22px}.dd i{width:6px;height:6px;border-radius:50%;margin-top:4px}
+.dd i.plan{background:var(--fg)}.dd i.done{background:var(--acc)}.dd i.rest{width:8px;height:2px;border-radius:2px;background:var(--line);margin-top:7px}
+.dd.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}.dd.on small{color:var(--acc-ink)}.dd.on i.plan,.dd.on i.done{background:var(--acc-ink)}
+.slide-l{animation:sl .3s var(--ease)}.slide-r{animation:sr .3s var(--ease)}
+@keyframes sl{from{opacity:0;translate:24px 0}}@keyframes sr{from{opacity:0;translate:-24px 0}}
+.ex{display:flex;gap:16px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line);width:100%;border-radius:0;border-width:0 0 1.5px;text-align:left}
+.ex b{display:block}.ex span:first-child{flex:1}.nt{color:var(--mut);font-style:italic}.ex:hover{transform:none}
+.pop{animation:pop .5s var(--ease)}@keyframes pop{from{opacity:0;scale:.85;translate:0 12px}}
+.empty{text-align:center;padding:16px 0;color:var(--mut)}
+.shade{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-end;z-index:20}.shade[hidden]{display:none}
+.pnl{background:var(--bg);border:2px solid var(--fg);border-bottom:0;border-radius:24px 24px 0 0;padding:16px 16px 24px;width:100%;max-width:560px;margin:auto;max-height:92vh;overflow:auto;animation:up .35s var(--ease)}
+@keyframes up{from{translate:0 40px;opacity:0}}
+input[type=text]{width:100%;background:var(--card);border:1.5px solid var(--fg);border-radius:12px;padding:8px 12px;margin:4px 0 16px}
+.seg,.chips{display:flex;gap:8px;margin:4px 0 16px}.seg button,.chips button{flex:1;padding:4px 0}.seg .on,.chips .on{background:var(--fg);color:var(--bg)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.stp{display:flex;align-items:center;justify-content:space-between;border:1.5px solid var(--fg);border-radius:14px;padding:4px 8px;font-size:24px;margin:4px 0 16px}.stp button{width:36px;height:36px;padding:0;border-radius:50%}
+.sets{display:flex;gap:16px;justify-content:center;margin:16px 0;flex-wrap:wrap}
+.sd{position:relative;width:44px;height:44px;border-radius:50%;border:2px solid var(--fg);display:grid;place-items:center}
+.sd.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}.sd.now{border-style:dashed}
+.sd.fresh{animation:pop .45s var(--ease)}.sd.fresh::before{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--acc);animation:ping .55s ease-out forwards}
+.sd i{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2px;border-radius:50%;background:var(--acc);animation:fly .55s ease-out forwards;--a:calc(var(--n) * 60deg)}
+@keyframes ping{to{scale:1.7;opacity:0}}@keyframes fly{from{transform:rotate(var(--a)) translateY(-18px)}to{transform:rotate(var(--a)) translateY(-38px);opacity:0}}
+.today{text-align:center}.today h2{font-size:30px}.today .nt{margin-top:4px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.5px solid var(--fg);margin-right:16px}.dot.on{background:var(--acc);border-color:var(--acc)}
+.it{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:8px 0;text-align:center;margin-top:8px}.wd{color:var(--mut)}
+.cd{position:relative;margin:0 auto;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;border:2px solid transparent;padding:0}.cd.done{background:var(--acc);color:var(--acc-ink)}.cd.now{border-color:var(--fg)}.cd.pick{border-style:dashed;border-color:var(--fg)}
+.cd u{position:absolute;bottom:1px;width:5px;height:5px;border-radius:50%;background:var(--mut)}
+.bgs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px;text-align:center}.bgd.off{opacity:.4;filter:grayscale(1)}.bgd b{display:block;font-size:16px}.bgd small{font-size:14px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--bg);border-top:2px solid var(--fg);padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px));z-index:10}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;border-radius:0;color:var(--mut);flex:1;position:relative}.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs .on{color:var(--fg)}.tabs .on svg{stroke:var(--acc)}.tabs .on::after{content:"";position:absolute;left:25%;right:25%;bottom:-6px;height:3px;border-radius:2px;background:var(--acc)}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;max-width:400px;margin:auto;background:var(--fg);color:var(--bg);border-radius:16px;padding:8px 16px;text-align:center;opacity:0;translate:0 12px;transition:opacity .25s var(--ease),translate .25s var(--ease);pointer-events:none;z-index:30}#toast.on{opacity:1;translate:0 0}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:25}.confetti i{position:absolute;width:8px;height:8px;border-radius:2px;background:var(--acc);animation:fall 1.4s ease-out forwards}
+@keyframes fall{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
