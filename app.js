@@ -1,10 +1,27 @@
 /* Topperthenics: plan your own calisthenics week. data stays on this phone. */
 var D=['mon','tue','wed','thu','fri','sat','sun'],DN=['monday','tuesday','wednesday','thursday','friday','saturday','sunday'],K='topperthenics-v1',
-S=mig(load()),tab='week',sel=wd(new Date()),dir=0,ed=null,rest=null,hold=null,fresh=-1,lastMood='',now0=new Date(),mo={y:now0.getFullYear(),m:now0.getMonth()},pick='',added=-1;
+S=mig(load()),tab='week',wk=0,sel=wd(new Date()),dir=0,ed=null,rest=null,hold=null,fresh=-1,lastMood='',now0=new Date(),mo={y:now0.getFullYear(),m:now0.getMonth()},pick='',added=-1;
 function load(){try{var s=JSON.parse(localStorage.getItem(K));if(s&&s.sched)return s}catch(e){}var o={};D.forEach(function(d){o[d]=[]});return{sched:o,log:{},theme:'auto'}}
-function mig(s){if(!s.vers)s.vers=[{from:'0000-00-00',sched:JSON.parse(JSON.stringify(s.sched))}];return s}
+function mig(s){if(!s.vers)s.vers=[{from:'0000-00-00',sched:copy(s.sched)}];if(!s.once)s.once={};return s}
+function copy(o){return JSON.parse(JSON.stringify(o))}
 function schedAt(k){var v=S.vers,r=v[0].sched,i;for(i=0;i<v.length;i++)if(v[i].from<=k)r=v[i].sched;return r}
-function stamp(){var t=ds(new Date()),v=S.vers[S.vers.length-1],c=JSON.parse(JSON.stringify(S.sched));if(v.from===t)v.sched=c;else S.vers.push({from:t,sched:c})}
+/* a day with a record (already past, or started) is never rewritten by a plan edit */
+function begun(k){var L=S.log[k];return!!(L&&(L.fin||Object.keys(L.done).length))}
+function locked(k){return k<ds(new Date())||begun(k)}
+function has(l,id){return l.some(function(x){return x.id===id})}
+/* put x in list l (or take it out). without add, a list that lacks x stays as it is */
+function put(l,x,del,add){if(del)return l.filter(function(y){return y.id!==x.id});
+ if(!has(l,x.id))return add?l.concat([copy(x)]):l;return l.map(function(y){return y.id===x.id?copy(x):y})}
+/* scope 'once' changes one date, 'all' changes that weekday from the date on (from a week later if the date is locked) */
+function change(k,x,del,scope){var date=new Date(k+'T12:00:00'),day=D[wd(date)],lk=locked(k),v=S.vers,i,at=0,f,isNew;
+ if(scope==='once'){if(lk)return;S.once[k]=put(copy(exOf(date)),x,del,true)}
+ else{f=lk?ds(addDays(date,7)):k;isNew=!has(schedAt(f)[day],x.id);
+  for(i=0;i<v.length;i++)if(v[i].from<=f)at=i;
+  if(v[at].from!==f)v.splice(++at,0,{from:f,sched:copy(v[at-1].sched)});
+  for(i=at;i<v.length;i++)v[i].sched[day]=put(v[i].sched[day],x,del,isNew);
+  Object.keys(S.once).forEach(function(o){if(o>=f&&wd(new Date(o+'T12:00:00'))===wd(date))S.once[o]=put(S.once[o],x,del,isNew||o===f)});
+  S.sched=copy(v[v.length-1].sched)}
+ if(!lk)delete S.log[k];save()}
 function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
 function ds(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function wd(d){return(d.getDay()+6)%7}
@@ -14,10 +31,14 @@ function $(s){return document.querySelector(s)}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('on')},2400)}
 function monday(d){var m=new Date(d);m.setDate(m.getDate()-wd(m));return m}
 function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
-function exOf(date){var L=S.log[ds(date)];return L?L.ex:schedAt(ds(date))[D[wd(date)]]}
+function exOf(date){var k=ds(date),L=S.log[k];return L?L.ex:S.once[k]||schedAt(k)[D[wd(date)]]}
+function viewMon(){return addDays(monday(new Date()),wk*7)}
+function selKey(){return ds(addDays(viewMon(),sel))}
+function short(d){var o={month:'short',day:'numeric'};if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';return d.toLocaleDateString('en-US',o)}
+function weekName(){var m=viewMon();return wk===0?'this week':wk===1?'next week':wk===-1?'last week':short(m).split(',')[0]+' to '+short(addDays(m,6))}
 function planned(date){return exOf(date).length>0}
 function fin(date){var L=S.log[ds(date)];return!!(L&&L.fin)}
-function weekStat(){var m=monday(new Date()),p=0,f=0,i,d;for(i=0;i<7;i++){d=addDays(m,i);if(planned(d)){p++;if(fin(d))f++}}return{p:p,f:f}}
+function weekStat(mon){var m=mon||monday(new Date()),p=0,f=0,i,d;for(i=0;i<7;i++){d=addDays(m,i);if(planned(d)){p++;if(fin(d))f++}}return{p:p,f:f}}
 function streak(){var n=0,d=new Date(),i;for(i=0;i<400;i++){if(planned(d)){if(fin(d))n++;else if(i>0)break}d=addDays(d,-1)}return n}
 function mood(){var w=weekStat();if(!planned(new Date()))return'rested';if(w.p&&w.f>=w.p)return'champion';if(w.p&&w.f/w.p>=.66)return'pumped';return'ready'}
 function stats(){var sets=0,f=0,wk={},full=false;
@@ -28,13 +49,13 @@ function ring(p,txt,sz,id){var c=2*Math.PI*26;return'<svg class="ring" viewBox="
 function spec(e){return e.sets+' sets x '+(e.mode==='hold'?e.secs+'s hold':e.reps+' reps')+', rest '+e.rest+'s'}
 var IC={week:'<path d="M4 6h16M4 12h16M4 18h16"/>',today:'<path d="M8 5v14l11-7z"/>',month:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'};
 function head(){return'<div class="top"><h1>topperthenics</h1><div class="sub">one set at a time</div></div>'}
-function weekView(){var w=weekStat(),m=mood(),mon=monday(new Date()),h,i,d,k,st,list,e;
- h=head()+'<div class="card"><div class="hero">'+mascot(m==='ready'||m==='pumped'||m==='champion'?m:'rested',m==='rested'?72:84,'bob')+'<div style="flex:1"><div class="lbl">this week</div><div class="big num">'+w.f+' of '+w.p+'</div><div class="sub">'+(w.p?(w.f>=w.p?'every workout done. champion!':(w.p-w.f)+' to go this week.'):'add your first exercise below.')+'</div></div>'+ring(w.p?w.f/w.p:0,w.f+'/'+w.p,56)+'</div></div><div class="strip">';
+function weekView(){var mon=viewMon(),w=weekStat(mon),m=mood(),h,i,d,st,list,L;
+ h=head()+'<div class="card"><div class="hero">'+mascot(m==='ready'||m==='pumped'||m==='champion'?m:'rested',m==='rested'?72:84,'bob')+'<div style="flex:1"><div class="lbl">'+weekName()+'</div><div class="big num">'+w.f+' of '+w.p+'</div><div class="sub">'+(w.p?(w.f>=w.p?'every workout done. champion!':wk<0?'that week is over.':wk>0?w.p+' planned.':(w.p-w.f)+' to go this week.'):wk<0?'nothing was planned.':'add your first exercise below.')+'</div></div>'+ring(w.p?w.f/w.p:0,w.f+'/'+w.p,56)+'</div></div><div class="row wnav"><button data-a="wprev" aria-label="previous week">&lt;</button><button class="wn" data-a="wnow" aria-label="'+weekName()+(wk?', go back to this week':'')+'">'+weekName()+'</button><button data-a="wnext" aria-label="next week">&gt;</button></div><div class="strip">';
  for(i=0;i<7;i++){d=addDays(mon,i);st=fin(d)?'done':planned(d)?'plan':'rest';h+='<button class="dd'+(i===sel?' on':'')+'" data-a="day" data-i="'+i+'"><small>'+D[i][0]+'</small><b>'+d.getDate()+'</b><i class="'+st+'"></i></button>'}
- list=S.sched[D[sel]];
+ d=addDays(mon,sel);list=exOf(d);L=S.log[ds(d)];
  h+='</div><div class="card '+(dir>0?'slide-l':dir<0?'slide-r':'')+'"><div class="row"><h3>'+DN[sel]+'</h3><span class="sub">'+list.length+' exercise'+(list.length===1?'':'s')+'</span></div>';
- h+=list.length?list.map(function(x,j){return'<button class="ex'+(j===added?' pop':'')+'" data-a="edit" data-i="'+j+'"><span><b>'+esc(x.name)+'</b><small>'+spec(x)+'</small>'+(x.note?'<div class="nt">'+esc(x.note)+'</div>':'')+'</span><span class="sub">edit</span></button>'}).join(''):'<div class="empty">rest day. add exercises to make it a workout day.</div>';
- return h+'<div class="btns"><button class="sel" data-a="add">+ add exercise</button></div></div>'}
+ h+=list.length?list.map(function(x,j){var t=wk<0?'div':'button';return'<'+t+' class="ex'+(j===added?' pop':'')+'"'+(wk<0?'':' data-a="edit" data-i="'+j+'"')+'><span><b>'+esc(x.name)+'</b><small>'+spec(x)+'</small>'+(x.note?'<div class="nt">'+esc(x.note)+'</div>':'')+'</span>'+(wk<0?'<span class="num">'+(L&&L.done[x.id]||0)+'/'+x.sets+'</span>':'<span class="sub">edit</span>')+'</'+t+'>'}).join(''):'<div class="empty">rest day.'+(wk<0?'':' add exercises to make it a workout day.')+'</div>';
+ return h+(wk<0?'':'<div class="btns"><button class="sel" data-a="add">+ add exercise</button></div>')+'</div>'}
 function todayView(){var t=new Date(),T=ds(t),ex=exOf(t),L=S.log[T]||{done:{},fin:false},h=head(),cur=-1,i,e,tot=0,dn=0,m=mood();
  if(!ex.length)return h+'<div class="card today">'+mascot('rested',130,'bob')+'<h2>rest day</h2><div class="sub">stretch, walk, drink water.</div><div class="btns" style="justify-content:center"><button class="sel" data-a="plantoday">plan a workout today</button></div></div>';
  ex.forEach(function(x,j){var d=L.done[x.id]||0;tot+=x.sets;dn+=d;if(cur<0&&d<x.sets)cur=j});
@@ -52,27 +73,29 @@ function todayView(){var t=new Date(),T=ds(t),ex=exOf(t),L=S.log[T]||{done:{},fi
  return h}
 function monthView(){var first=new Date(mo.y,mo.m,1),dim=new Date(mo.y,mo.m+1,0).getDate(),off=wd(first),T=ds(new Date()),cells='',d,i,date,b=badges(),sk=streak(),w=weekStat(),h,pk,ex,L;
  for(i=0;i<off;i++)cells+='<i></i>';
- for(d=1;d<=dim;d++){date=new Date(mo.y,mo.m,d);var k=ds(date);cells+='<button class="cd'+(fin(date)?' done':'')+(k===T?' now':'')+(k===pick?' pick':'')+'" data-a="pick" data-k="'+k+'">'+d+(!fin(date)&&date>new Date()&&S.sched[D[wd(date)]].length?'<u></u>':'')+'</button>'}
+ for(d=1;d<=dim;d++){date=new Date(mo.y,mo.m,d);var k=ds(date);cells+='<button class="cd'+(fin(date)?' done':'')+(k===T?' now':'')+(k===pick?' pick':'')+'" data-a="pick" data-k="'+k+'">'+d+(!fin(date)&&date>new Date()&&planned(date)?'<u></u>':'')+'</button>'}
  h=head()+'<div class="card"><div class="row"><div><div class="lbl">workout streak</div><div class="big num" style="font-size:34px;color:var(--acc)">'+sk+' workout'+(sk===1?'':'s')+'</div><div class="sub">rest days never break it</div></div>'+ring(w.p?w.f/w.p:0,w.f+'/'+w.p,60)+'</div></div>';
  h+='<div class="card"><div class="row"><button data-a="mprev" aria-label="previous month">&lt;</button><h3>'+first.toLocaleDateString('en-US',{month:'long',year:'numeric'})+'</h3><button data-a="mnext" aria-label="next month">&gt;</button></div><div class="cal">'+'mtwtfss'.split('').map(function(x){return'<span class="wd">'+x+'</span>'}).join('')+cells+'</div></div>';
  if(pick){pk=new Date(pick+'T12:00:00');L=S.log[pick];ex=exOf(pk);h+='<div class="card"><h3>'+DN[wd(pk)]+', '+pk.toLocaleDateString('en-US',{month:'long',day:'numeric'})+'</h3>'+(ex.length?ex.map(function(x){return'<div class="it"><span>'+esc(x.name)+'</span><span class="num">'+(L?(L.done[x.id]||0)+'/':'')+x.sets+'</span></div>'}).join(''):'<div class="empty">rest day.</div>')+'</div>'}
  h+='<div class="card"><b>badges</b><div class="bgs">'+b.map(function(x){return'<div class="bgd'+(x[2]?'':' off')+'">'+mascot(x[3],52)+'<b>'+x[0]+'</b><small>'+x[1]+'</small></div>'}).join('')+'</div></div>';
  h+='<div class="card"><b>backup and look</b><div class="sub">your data lives only on this phone. save a backup now and then.</div><div class="btns"><button data-a="bk">save backup</button><button data-a="rs">restore from file</button></div><input type="file" id="rf" accept=".json,application/json" hidden><div class="chips" style="margin-top:16px">'+['auto','dark','light'].map(function(t){return'<button class="'+(S.theme===t?'on':'')+'" data-a="theme" data-t="'+t+'">'+t+'</button>'}).join('')+'</div></div>';
  return h}
-function sheet(){var e=ed,h='<div class="pnl"><h2>'+(e.i>=0?'edit exercise':'add exercise')+'</h2><div class="lbl">name</div><input type="text" id="sn" maxlength="40" value="'+esc(e.name)+'" placeholder="push-ups"><div class="seg"><button class="'+(e.mode==='reps'?'on':'')+'" data-a="mode" data-m="reps">sets x reps</button><button class="'+(e.mode==='hold'?'on':'')+'" data-a="mode" data-m="hold">hold time</button></div>';
+function ask(){var q=ed.ask,lk=locked(ed.k),n=DN[wd(new Date(ed.k+'T12:00:00'))],w=wk===0?'this week':'the week of '+short(viewMon());
+ return'<div class="pnl"><h2>'+(q.del?'delete ':ed.i>=0?'change ':'add ')+esc(q.x.name)+'</h2><div class="sub">'+(lk?(begun(ed.k)?'you already started this workout':n+' has already passed')+', so its record stays as it is.':'which '+n+'s should this change?')+'</div><div class="btns ask">'+(lk?'':'<button class="sel" data-a="apply" data-s="once">'+w+' only</button>')+'<button'+(lk?' class="sel"':'')+' data-a="apply" data-s="all">'+(lk?'next week':w)+' and every week after</button><button data-a="cancel">cancel</button></div></div>'}
+function sheet(){if(ed.ask)return ask();var e=ed,h='<div class="pnl"><h2>'+(e.i>=0?'edit exercise':'add exercise')+'</h2><div class="lbl">name</div><input type="text" id="sn" maxlength="40" value="'+esc(e.name)+'" placeholder="exercise name"><div class="seg"><button class="'+(e.mode==='reps'?'on':'')+'" data-a="mode" data-m="reps">sets x reps</button><button class="'+(e.mode==='hold'?'on':'')+'" data-a="mode" data-m="hold">hold time</button></div>';
  h+='<div class="two"><div><div class="lbl">sets</div><div class="stp"><button data-a="st" data-f="sets" data-v="-1">-</button><span class="num">'+e.sets+'</span><button data-a="st" data-f="sets" data-v="1">+</button></div></div>';
  h+=e.mode==='hold'?'<div><div class="lbl">seconds</div><div class="stp"><button data-a="st" data-f="secs" data-v="-5">-</button><span class="num">'+e.secs+'</span><button data-a="st" data-f="secs" data-v="5">+</button></div></div>':'<div><div class="lbl">reps</div><div class="stp"><button data-a="st" data-f="reps" data-v="-1">-</button><span class="num">'+e.reps+'</span><button data-a="st" data-f="reps" data-v="1">+</button></div></div>';
  h+='</div><div class="lbl">rest between sets</div><div class="chips">'+[30,60,90,120].map(function(r){return'<button class="'+(e.rest===r?'on':'')+'" data-a="rest" data-r="'+r+'">'+(r===120?'2 min':r+'s')+'</button>'}).join('')+'</div><div class="lbl">notes</div><input type="text" id="sx" maxlength="80" value="'+esc(e.note)+'" placeholder="cue or reminder (optional)">';
  return h+'<div class="btns"><button class="sel" data-a="save">'+(e.i>=0?'save':'add to '+DN[sel])+'</button><button data-a="cancel">cancel</button>'+(e.i>=0?'<button data-a="del">delete</button>':'')+'</div></div>'}
-function showSheet(){var s=$('#sh');if(ed){s.hidden=false;s.innerHTML=sheet()}else{s.hidden=true;s.innerHTML=''}}
+function showSheet(){var s=$('#sh');if(ed){if(ed.ask)$('#toast').classList.remove('on');s.hidden=false;s.innerHTML=sheet()}else{s.hidden=true;s.innerHTML=''}}
 function cap(){if(!ed)return;var a=$('#sn'),b=$('#sx');if(a)ed.name=a.value;if(b)ed.note=b.value}
 function render(){var y=window.scrollY,a=$('#app');a.innerHTML=tab==='week'?weekView():tab==='today'?todayView():monthView();
  $('#tabs').innerHTML=['week','today','month'].map(function(t){return'<button class="'+(tab===t?'on':'')+'" data-a="tab" data-t="'+t+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[t]+'</svg>'+t+'</button>'}).join('');
  var m=mood(),mm=a.querySelector('.mas.bob');if(lastMood&&lastMood!==m&&mm){mm.classList.add('squash')}lastMood=m;dir=0;added=-1;window.scrollTo(0,y);tick()}
 function theme(){var t=S.theme==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):S.theme;document.documentElement.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t==='light'?'#f4efe6':'#12100d'}
 function confetti(){var c=document.createElement('div'),i;c.className='confetti';for(i=0;i<28;i++){var p=document.createElement('i');p.style.cssText='left:'+(30+Math.random()*40)+'%;top:35%;--x:'+((Math.random()-.5)*300)+'px;--y:'+(80+Math.random()*320)+'px;--r:'+(Math.random()*540)+'deg;animation-delay:'+Math.random()*.2+'s';c.appendChild(p)}document.body.appendChild(c);setTimeout(function(){c.remove()},1900)}
-function snap(T,k){if(!S.log[T])S.log[T]={ex:JSON.parse(JSON.stringify(S.sched[k])),done:{},fin:false};return S.log[T]}
-function logSet(){var t=new Date(),T=ds(t),L=snap(T,D[wd(t)]),ex=L.ex,cur=-1,i,before=badges().filter(function(b){return b[2]}).length;
+function snap(t){var T=ds(t);if(!S.log[T])S.log[T]={ex:copy(exOf(t)),done:{},fin:false};return S.log[T]}
+function logSet(){var L=snap(new Date()),ex=L.ex,cur=-1,i,before=badges().filter(function(b){return b[2]}).length;
  ex.forEach(function(x,j){if(cur<0&&(L.done[x.id]||0)<x.sets)cur=j});if(cur<0)return;var e=ex[cur];L.done[e.id]=(L.done[e.id]||0)+1;fresh=L.done[e.id]-1;
  var all=ex.every(function(x){return(L.done[x.id]||0)>=x.sets});rest=all?null:{end:Date.now()+e.rest*1000,total:e.rest};hold=null;save();
  var after=badges();if(after.filter(function(b){return b[2]}).length>before)toast('badge unlocked: '+after.filter(function(b){return b[2]}).pop()[0]);render()}
@@ -83,23 +106,26 @@ setInterval(tick,250);
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,i=+b.dataset.i,x;
  if(a==='tab'){if(tab!==b.dataset.t){tab=b.dataset.t;render();window.scrollTo(0,0)}return}
  if(a==='day'){dir=i>sel?1:i<sel?-1:0;sel=i;render();return}
- if(a==='add'){ed={i:-1,name:'',mode:'reps',sets:3,reps:10,secs:30,rest:60,note:''};showSheet();return}
- if(a==='edit'){ed=Object.assign({i:i},S.sched[D[sel]][i]);showSheet();return}
+ if(a==='wprev'||a==='wnext'){dir=a==='wnext'?1:-1;wk+=dir;render();return}
+ if(a==='wnow'){dir=wk<0?1:wk>0?-1:0;if(wk)sel=wd(new Date());wk=0;render();return}
+ if(a==='add'){ed={k:selKey(),i:-1,name:'',mode:'reps',sets:3,reps:10,secs:30,rest:60,note:''};showSheet();return}
+ if(a==='edit'){x=selKey();ed=Object.assign({},exOf(new Date(x+'T12:00:00'))[i],{i:i,k:x});showSheet();return}
  if(a==='cancel'){ed=null;showSheet();return}
  if(a==='mode'){cap();ed.mode=b.dataset.m;showSheet();return}
  if(a==='st'){cap();var f=b.dataset.f;ed[f]=Math.max(f==='secs'?5:1,Math.min(f==='secs'?600:f==='sets'?20:200,ed[f]+(+b.dataset.v)));showSheet();return}
  if(a==='rest'){cap();ed.rest=+b.dataset.r;showSheet();return}
- if(a==='save'){cap();if(!ed.name.trim()){toast('give it a name');return}var o={id:ed.id||uid(),name:ed.name.trim(),mode:ed.mode,sets:ed.sets,reps:ed.reps,secs:ed.secs,rest:ed.rest,note:ed.note.trim()},l=S.sched[D[sel]],T=ds(addDays(monday(new Date()),sel)),L=S.log[T];
-  if(ed.i>=0)l[ed.i]=o;else{l.push(o);added=l.length-1}
-  stamp();
-  if(L&&!L.fin&&!Object.keys(L.done).length)delete S.log[T];ed=null;save();showSheet();render();return}
- if(a==='del'){var l2=S.sched[D[sel]],T2=ds(addDays(monday(new Date()),sel)),L2=S.log[T2];l2.splice(ed.i,1);stamp();if(L2&&!L2.fin&&!Object.keys(L2.done).length)delete S.log[T2];ed=null;save();showSheet();render();return}
- if(a==='plantoday'){tab='week';sel=wd(new Date());render();return}
+ if(a==='save'){cap();if(!ed.name.trim()){toast('give it a name');return}x={id:ed.id||uid(),name:ed.name.trim(),mode:ed.mode,sets:ed.sets,reps:ed.reps,secs:ed.secs,rest:ed.rest,note:ed.note.trim()};
+  if(ed.i>=0){var was=exOf(new Date(ed.k+'T12:00:00'))[ed.i];if(Object.keys(x).every(function(f){return x[f]===was[f]})){ed=null;showSheet();return}}
+  ed.ask={x:x};showSheet();return}
+ if(a==='del'){cap();ed.ask={del:true,x:exOf(new Date(ed.k+'T12:00:00'))[ed.i]};showSheet();return}
+ if(a==='apply'){var q=ed.ask,k=ed.k,lk=locked(k),nx=addDays(new Date(k+'T12:00:00'),7);change(k,q.x,q.del,b.dataset.s);
+  if(ed.i<0&&!lk)added=exOf(new Date(k+'T12:00:00')).length-1;ed=null;showSheet();render();if(lk)toast('saved from '+short(nx)+' on');return}
+ if(a==='plantoday'){tab='week';wk=0;sel=wd(new Date());render();return}
  if(a==='logset'){logSet();return}
- if(a==='starthold'){var t=new Date(),L3=snap(ds(t),D[wd(t)]),cur=L3.ex.filter(function(y){return(L3.done[y.id]||0)<y.sets})[0];hold={end:Date.now()+cur.secs*1000,total:cur.secs};render();return}
+ if(a==='starthold'){var L3=snap(new Date()),cur=L3.ex.filter(function(y){return(L3.done[y.id]||0)<y.sets})[0];hold={end:Date.now()+cur.secs*1000,total:cur.secs};render();return}
  if(a==='cancelhold'){hold=null;render();return}
  if(a==='skiprest'){rest=null;render();return}
- if(a==='finish'){var t2=new Date(),L4=snap(ds(t2),D[wd(t2)]);L4.fin=true;rest=null;save();render();var m2=document.querySelector('.mas');if(m2)m2.classList.add('jump');confetti();toast('workout done');return}
+ if(a==='finish'){var L4=snap(new Date());L4.fin=true;rest=null;save();render();var m2=document.querySelector('.mas');if(m2)m2.classList.add('jump');confetti();toast('workout done');return}
  if(a==='mprev'){mo.m--;if(mo.m<0){mo.m=11;mo.y--}render();return}
  if(a==='mnext'){mo.m++;if(mo.m>11){mo.m=0;mo.y++}render();return}
  if(a==='pick'){pick=pick===b.dataset.k?'':b.dataset.k;render();return}
