@@ -1,6 +1,6 @@
 /* Topperthenics: plan your own calisthenics week. data stays on this phone. */
 var D=['mon','tue','wed','thu','fri','sat','sun'],DN=['monday','tuesday','wednesday','thursday','friday','saturday','sunday'],K='topperthenics-v1',
-S=mig(load()),tab='week',wk=0,sel=wd(new Date()),dir=0,ed=null,rest=null,hold=null,fresh=-1,lastMood='',now0=new Date(),mo={y:now0.getFullYear(),m:now0.getMonth()},pick='',added=-1;
+S=mig(load()),tab='week',wk=0,clip=[],sel=wd(new Date()),dir=0,ed=null,rest=null,hold=null,fresh=-1,lastMood='',now0=new Date(),mo={y:now0.getFullYear(),m:now0.getMonth()},pick='',added=-1;
 function load(){try{var s=JSON.parse(localStorage.getItem(K));if(s&&s.sched)return s}catch(e){}var o={};D.forEach(function(d){o[d]=[]});return{sched:o,log:{},theme:'auto'}}
 function mig(s){if(!s.vers)s.vers=[{from:'0000-00-00',sched:copy(s.sched)}];if(!s.once)s.once={};return s}
 function copy(o){return JSON.parse(JSON.stringify(o))}
@@ -55,7 +55,7 @@ function weekView(){var mon=viewMon(),w=weekStat(mon),m=mood(),h,i,d,st,list,L;
  d=addDays(mon,sel);list=exOf(d);L=S.log[ds(d)];
  h+='</div><div class="card '+(dir>0?'slide-l':dir<0?'slide-r':'')+'"><div class="row"><h3>'+DN[sel]+'</h3><span class="sub">'+list.length+' exercise'+(list.length===1?'':'s')+'</span></div>';
  h+=list.length?list.map(function(x,j){var t=wk<0?'div':'button';return'<'+t+' class="ex'+(j===added?' pop':'')+'"'+(wk<0?'':' data-a="edit" data-i="'+j+'"')+'><span><b>'+esc(x.name)+'</b><small>'+spec(x)+'</small>'+(x.note?'<div class="nt">'+esc(x.note)+'</div>':'')+'</span>'+(wk<0?'<span class="num">'+(L&&L.done[x.id]||0)+'/'+x.sets+'</span>':'<span class="sub">edit</span>')+'</'+t+'>'}).join(''):'<div class="empty">rest day.'+(wk<0?'':' add exercises to make it a workout day.')+'</div>';
- return h+(wk<0?'':'<div class="btns"><button class="sel" data-a="add">+ add exercise</button></div>')+'</div>'}
+ return h+'<div class="btns">'+(wk<0?'':'<button class="sel" data-a="add">+ add exercise</button>')+(list.length?'<button data-a="copyday">copy day</button>':'')+(clip.length&&wk>=0?'<button data-a="paste">paste '+clip.length+'</button>':'')+'</div></div>'}
 function todayView(){var t=new Date(),T=ds(t),ex=exOf(t),L=S.log[T]||{done:{},fin:false},h=head(),cur=-1,i,e,tot=0,dn=0,m=mood();
  if(!ex.length)return h+'<div class="card today">'+mascot('rested',130,'bob')+'<h2>rest day</h2><div class="sub">stretch, walk, drink water.</div><div class="btns" style="justify-content:center"><button class="sel" data-a="plantoday">plan a workout today</button></div></div>';
  ex.forEach(function(x,j){var d=L.done[x.id]||0;tot+=x.sets;dn+=d;if(cur<0&&d<x.sets)cur=j});
@@ -81,12 +81,12 @@ function monthView(){var first=new Date(mo.y,mo.m,1),dim=new Date(mo.y,mo.m+1,0)
  h+='<div class="card"><b>backup and look</b><div class="sub">your data lives only on this phone. save a backup now and then.</div><div class="btns"><button data-a="bk">save backup</button><button data-a="rs">restore from file</button></div><input type="file" id="rf" accept=".json,application/json" hidden><div class="chips" style="margin-top:16px">'+['auto','dark','light'].map(function(t){return'<button class="'+(S.theme===t?'on':'')+'" data-a="theme" data-t="'+t+'">'+t+'</button>'}).join('')+'</div></div>';
  return h}
 function ask(){var q=ed.ask,lk=locked(ed.k),n=DN[wd(new Date(ed.k+'T12:00:00'))],w=wk===0?'this week':'the week of '+short(viewMon());
- return'<div class="pnl"><h2>'+(q.del?'delete ':ed.i>=0?'change ':'add ')+esc(q.x.name)+'</h2><div class="sub">'+(lk?(begun(ed.k)?'you already started this workout':n+' has already passed')+', so its record stays as it is.':'which '+n+'s should this change?')+'</div><div class="btns ask">'+(lk?'':'<button class="sel" data-a="apply" data-s="once">'+w+' only</button>')+'<button'+(lk?' class="sel"':'')+' data-a="apply" data-s="all">'+(lk?'next week':w)+' and every week after</button><button data-a="cancel">cancel</button></div></div>'}
+ return'<div class="pnl"><h2>'+(q.xs?'paste '+(q.xs.length===1?esc(q.xs[0].name):q.xs.length+' exercises'):(q.del?'delete ':ed.i>=0?'change ':'add ')+esc(q.x.name))+'</h2><div class="sub">'+(lk?(begun(ed.k)?'you already started this workout':n+' has already passed')+', so its record stays as it is.':'which '+n+'s should this change?')+'</div><div class="btns ask">'+(lk?'':'<button class="sel" data-a="apply" data-s="once">'+w+' only</button>')+'<button'+(lk?' class="sel"':'')+' data-a="apply" data-s="all">'+(lk?'next week':w)+' and every week after</button><button data-a="cancel">cancel</button></div></div>'}
 function sheet(){if(ed.ask)return ask();var e=ed,h='<div class="pnl"><h2>'+(e.i>=0?'edit exercise':'add exercise')+'</h2><div class="lbl">name</div><input type="text" id="sn" maxlength="40" value="'+esc(e.name)+'" placeholder="exercise name"><div class="seg"><button class="'+(e.mode==='reps'?'on':'')+'" data-a="mode" data-m="reps">sets x reps</button><button class="'+(e.mode==='hold'?'on':'')+'" data-a="mode" data-m="hold">hold time</button></div>';
  h+='<div class="two"><div><div class="lbl">sets</div><div class="stp"><button data-a="st" data-f="sets" data-v="-1">-</button><span class="num">'+e.sets+'</span><button data-a="st" data-f="sets" data-v="1">+</button></div></div>';
  h+=e.mode==='hold'?'<div><div class="lbl">seconds</div><div class="stp"><button data-a="st" data-f="secs" data-v="-5">-</button><span class="num">'+e.secs+'</span><button data-a="st" data-f="secs" data-v="5">+</button></div></div>':'<div><div class="lbl">reps</div><div class="stp"><button data-a="st" data-f="reps" data-v="-1">-</button><span class="num">'+e.reps+'</span><button data-a="st" data-f="reps" data-v="1">+</button></div></div>';
  h+='</div><div class="lbl">rest between sets</div><div class="chips">'+[30,60,90,120].map(function(r){return'<button class="'+(e.rest===r?'on':'')+'" data-a="rest" data-r="'+r+'">'+(r===120?'2 min':r+'s')+'</button>'}).join('')+'</div><div class="lbl">notes</div><input type="text" id="sx" maxlength="80" value="'+esc(e.note)+'" placeholder="cue or reminder (optional)">';
- return h+'<div class="btns"><button class="sel" data-a="save">'+(e.i>=0?'save':'add to '+DN[sel])+'</button><button data-a="cancel">cancel</button>'+(e.i>=0?'<button data-a="del">delete</button>':'')+'</div></div>'}
+ return h+'<div class="btns"><button class="sel" data-a="save">'+(e.i>=0?'save':'add to '+DN[sel])+'</button><button data-a="cancel">cancel</button>'+(e.i>=0?'<button data-a="copy">copy</button><button data-a="del">delete</button>':'')+'</div></div>'}
 function showSheet(){var s=$('#sh');if(ed){if(ed.ask)$('#toast').classList.remove('on');s.hidden=false;s.innerHTML=sheet()}else{s.hidden=true;s.innerHTML=''}}
 function cap(){if(!ed)return;var a=$('#sn'),b=$('#sx');if(a)ed.name=a.value;if(b)ed.note=b.value}
 function render(){var y=window.scrollY,a=$('#app');a.innerHTML=tab==='week'?weekView():tab==='today'?todayView():monthView();
@@ -118,7 +118,9 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a]')
   if(ed.i>=0){var was=exOf(new Date(ed.k+'T12:00:00'))[ed.i];if(Object.keys(x).every(function(f){return x[f]===was[f]})){ed=null;showSheet();return}}
   ed.ask={x:x};showSheet();return}
  if(a==='del'){cap();ed.ask={del:true,x:exOf(new Date(ed.k+'T12:00:00'))[ed.i]};showSheet();return}
- if(a==='apply'){var q=ed.ask,k=ed.k,lk=locked(k),nx=addDays(new Date(k+'T12:00:00'),7);change(k,q.x,q.del,b.dataset.s);
+ if(a==='copy'||a==='copyday'){x=exOf(new Date((ed?ed.k:selKey())+'T12:00:00'));clip=copy(a==='copy'?[x[ed.i]]:x);ed=null;showSheet();render();toast('copied. pick a day and tap paste');return}
+ if(a==='paste'){ed={k:selKey(),i:-1,ask:{xs:clip.map(function(y){return Object.assign({},y,{id:uid()})})}};showSheet();return}
+ if(a==='apply'){var q=ed.ask,k=ed.k,lk=locked(k),nx=addDays(new Date(k+'T12:00:00'),7);(q.xs||[q.x]).forEach(function(y){change(k,y,q.del,b.dataset.s)});
   if(ed.i<0&&!lk)added=exOf(new Date(k+'T12:00:00')).length-1;ed=null;showSheet();render();if(lk)toast('saved from '+short(nx)+' on');return}
  if(a==='plantoday'){tab='week';wk=0;sel=wd(new Date());render();return}
  if(a==='logset'){logSet();return}

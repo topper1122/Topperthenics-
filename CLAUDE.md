@@ -11,7 +11,7 @@ A calisthenics workout planner. The user types their own exercises, logs sets an
 
 ## The app
 
-- **Week:** plan each day (sets x reps or a hold, rest, note). Arrows move between weeks. Past weeks are view only.
+- **Week:** plan each day (sets x reps or a hold, rest, note). Arrows move between weeks. Past weeks are view only. Copy one exercise or a whole day, then paste it on another day.
 - **Today:** log sets, with rest and hold countdowns, then finish the workout.
 - **Month:** calendar, streak, badges, backup and restore, theme.
 
