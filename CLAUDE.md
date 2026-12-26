@@ -11,7 +11,7 @@ A calisthenics workout planner. The user types their own exercises, logs sets an
 
 ## The app
 
-- **Week:** plan each day (sets x reps or a hold, rest, note). Arrows move between weeks. Past weeks are view only. Copy one exercise or a whole day, then paste it on another day.
+- **Week:** plan each day (sets x reps or a hold, rest, note). Arrows move between weeks. On past days, correct the record or mark the workout done. Copy one exercise or a whole day, then paste it on another day.
 - **Today:** log sets, with rest and hold countdowns, then finish the workout.
 - **Month:** calendar, streak, badges, backup and restore, theme.
 
@@ -36,4 +36,4 @@ One `localStorage` entry, `topperthenics-v1`. Dates are local `YYYY-MM-DD`; week
 
 `exOf(date)` is the one way to read a day's exercises: `log`, then `once`, then `vers`.
 
-Adding, editing and deleting all go through `change()`, after asking "this week only" or "this week and every week after". Exercises are matched by `id`. Days that have passed or been started keep their record, so those edits start the following week.
+Adding, editing and deleting all go through `change()`, after asking "this week only" or "this week and every week after". Exercises are matched by `id`. Plan edits never rewrite a day that has passed or been started; they start the following week. Correcting one past day's record goes through `fix()`, which changes only that date's `log`.

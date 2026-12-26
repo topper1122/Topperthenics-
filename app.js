@@ -31,6 +31,16 @@ function $(s){return document.querySelector(s)}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('on')},2400)}
 function monday(d){var m=new Date(d);m.setDate(m.getDate()-wd(m));return m}
 function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
+function past(k){return k<ds(new Date())}
+/* correct the record of one past date. n: sets done, null means all of them. filling a rest day counts as a finished workout */
+function fix(k,x,del,n){var L=snap(new Date(k+'T12:00:00')),was=L.ex.length;L.ex=put(L.ex,x,del,true);
+ if(del)delete L.done[x.id];else L.done[x.id]=n==null?x.sets:Math.min(n,x.sets);
+ if(!was)L.fin=true;if(!L.ex.length)L.fin=false;save()}
+function apply(scope){var q=ed.ask,k=ed.k,lk=locked(k),d=new Date(k+'T12:00:00');
+ (q.xs||[q.x]).forEach(function(y){if(scope==='day')fix(k,y,q.del,q.done);else change(k,y,q.del,scope)});
+ if(ed.i<0&&(!lk||scope==='day'))added=exOf(d).length-1;ed=null;showSheet();render();if(lk)toast(scope==='day'?'record saved':'saved from '+short(addDays(d,7))+' on')}
+/* past weeks change the record at once, everything else asks first */
+function confirmEdit(){if(ed.ask.only||(wk<0&&past(ed.k)))apply('day');else showSheet()}
 function exOf(date){var k=ds(date),L=S.log[k];return L?L.ex:S.once[k]||schedAt(k)[D[wd(date)]]}
 function viewMon(){return addDays(monday(new Date()),wk*7)}
 function selKey(){return ds(addDays(viewMon(),sel))}
@@ -49,13 +59,13 @@ function ring(p,txt,sz,id){var c=2*Math.PI*26;return'<svg class="ring" viewBox="
 function spec(e){return e.sets+' sets x '+(e.mode==='hold'?e.secs+'s hold':e.reps+' reps')+', rest '+e.rest+'s'}
 var IC={week:'<path d="M4 6h16M4 12h16M4 18h16"/>',today:'<path d="M8 5v14l11-7z"/>',month:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'};
 function head(){return'<div class="top"><h1>topperthenics</h1><div class="sub">one set at a time</div></div>'}
-function weekView(){var mon=viewMon(),w=weekStat(mon),m=mood(),h,i,d,st,list,L;
+function weekView(){var mon=viewMon(),w=weekStat(mon),m=mood(),h,i,d,st,list,L,pa;
  h=head()+'<div class="card"><div class="hero">'+mascot(m==='ready'||m==='pumped'||m==='champion'?m:'rested',m==='rested'?72:84,'bob')+'<div style="flex:1"><div class="lbl">'+weekName()+'</div><div class="big num">'+w.f+' of '+w.p+'</div><div class="sub">'+(w.p?(w.f>=w.p?'every workout done. champion!':wk<0?'that week is over.':wk>0?w.p+' planned.':(w.p-w.f)+' to go this week.'):wk<0?'nothing was planned.':'add your first exercise below.')+'</div></div>'+ring(w.p?w.f/w.p:0,w.f+'/'+w.p,56)+'</div></div><div class="row wnav"><button data-a="wprev" aria-label="previous week">&lt;</button><button class="wn" data-a="wnow" aria-label="'+weekName()+(wk?', go back to this week':'')+'">'+weekName()+'</button><button data-a="wnext" aria-label="next week">&gt;</button></div><div class="strip">';
  for(i=0;i<7;i++){d=addDays(mon,i);st=fin(d)?'done':planned(d)?'plan':'rest';h+='<button class="dd'+(i===sel?' on':'')+'" data-a="day" data-i="'+i+'"><small>'+D[i][0]+'</small><b>'+d.getDate()+'</b><i class="'+st+'"></i></button>'}
- d=addDays(mon,sel);list=exOf(d);L=S.log[ds(d)];
+ d=addDays(mon,sel);list=exOf(d);L=S.log[ds(d)];pa=past(ds(d));
  h+='</div><div class="card '+(dir>0?'slide-l':dir<0?'slide-r':'')+'"><div class="row"><h3>'+DN[sel]+'</h3><span class="sub">'+list.length+' exercise'+(list.length===1?'':'s')+'</span></div>';
- h+=list.length?list.map(function(x,j){var t=wk<0?'div':'button';return'<'+t+' class="ex'+(j===added?' pop':'')+'"'+(wk<0?'':' data-a="edit" data-i="'+j+'"')+'><span><b>'+esc(x.name)+'</b><small>'+spec(x)+'</small>'+(x.note?'<div class="nt">'+esc(x.note)+'</div>':'')+'</span>'+(wk<0?'<span class="num">'+(L&&L.done[x.id]||0)+'/'+x.sets+'</span>':'<span class="sub">edit</span>')+'</'+t+'>'}).join(''):'<div class="empty">rest day.'+(wk<0?'':' add exercises to make it a workout day.')+'</div>';
- return h+'<div class="btns">'+(wk<0?'':'<button class="sel" data-a="add">+ add exercise</button>')+(list.length?'<button data-a="copyday">copy day</button>':'')+(clip.length&&wk>=0?'<button data-a="paste">paste '+clip.length+'</button>':'')+'</div></div>'}
+ h+=list.length?list.map(function(x,j){return'<button class="ex'+(j===added?' pop':'')+'" data-a="edit" data-i="'+j+'"><span><b>'+esc(x.name)+'</b><small>'+spec(x)+'</small>'+(x.note?'<div class="nt">'+esc(x.note)+'</div>':'')+'</span>'+(pa?'<span class="num">'+(L&&L.done[x.id]||0)+'/'+x.sets+'</span>':'')+'<span class="sub">edit</span></button>'}).join(''):'<div class="empty">rest day.'+(pa?' add what you did to record it.':' add exercises to make it a workout day.')+'</div>';
+ return h+'<div class="btns">'+(pa&&list.length?'<button'+(L&&L.fin?'':' class="sel"')+' data-a="mark">'+(L&&L.fin?'mark not done':'mark workout done')+'</button>':'')+'<button'+(pa&&list.length?'':' class="sel"')+' data-a="add">+ add exercise</button>'+(list.length?'<button data-a="copyday">copy day</button>':'')+(clip.length?'<button data-a="paste">paste '+clip.length+'</button>':'')+'</div></div>'}
 function todayView(){var t=new Date(),T=ds(t),ex=exOf(t),L=S.log[T]||{done:{},fin:false},h=head(),cur=-1,i,e,tot=0,dn=0,m=mood();
  if(!ex.length)return h+'<div class="card today">'+mascot('rested',130,'bob')+'<h2>rest day</h2><div class="sub">stretch, walk, drink water.</div><div class="btns" style="justify-content:center"><button class="sel" data-a="plantoday">plan a workout today</button></div></div>';
  ex.forEach(function(x,j){var d=L.done[x.id]||0;tot+=x.sets;dn+=d;if(cur<0&&d<x.sets)cur=j});
@@ -80,12 +90,12 @@ function monthView(){var first=new Date(mo.y,mo.m,1),dim=new Date(mo.y,mo.m+1,0)
  h+='<div class="card"><b>badges</b><div class="bgs">'+b.map(function(x){return'<div class="bgd'+(x[2]?'':' off')+'">'+mascot(x[3],52)+'<b>'+x[0]+'</b><small>'+x[1]+'</small></div>'}).join('')+'</div></div>';
  h+='<div class="card"><b>backup and look</b><div class="sub">your data lives only on this phone. save a backup now and then.</div><div class="btns"><button data-a="bk">save backup</button><button data-a="rs">restore from file</button></div><input type="file" id="rf" accept=".json,application/json" hidden><div class="chips" style="margin-top:16px">'+['auto','dark','light'].map(function(t){return'<button class="'+(S.theme===t?'on':'')+'" data-a="theme" data-t="'+t+'">'+t+'</button>'}).join('')+'</div></div>';
  return h}
-function ask(){var q=ed.ask,lk=locked(ed.k),n=DN[wd(new Date(ed.k+'T12:00:00'))],w=wk===0?'this week':'the week of '+short(viewMon());
- return'<div class="pnl"><h2>'+(q.xs?'paste '+(q.xs.length===1?esc(q.xs[0].name):q.xs.length+' exercises'):(q.del?'delete ':ed.i>=0?'change ':'add ')+esc(q.x.name))+'</h2><div class="sub">'+(lk?(begun(ed.k)?'you already started this workout':n+' has already passed')+', so its record stays as it is.':'which '+n+'s should this change?')+'</div><div class="btns ask">'+(lk?'':'<button class="sel" data-a="apply" data-s="once">'+w+' only</button>')+'<button'+(lk?' class="sel"':'')+' data-a="apply" data-s="all">'+(lk?'next week':w)+' and every week after</button><button data-a="cancel">cancel</button></div></div>'}
+function ask(){var q=ed.ask,lk=locked(ed.k),pa=past(ed.k),n=DN[wd(new Date(ed.k+'T12:00:00'))],w=wk===0?'this week':'the week of '+short(viewMon());
+ return'<div class="pnl"><h2>'+(q.xs?'paste '+(q.xs.length===1?esc(q.xs[0].name):q.xs.length+' exercises'):(q.del?'delete ':ed.i>=0?'change ':'add ')+esc(q.x.name))+'</h2><div class="sub">'+(pa?n+' has passed. change its record, or your plan from next week?':lk?'you already started this workout, so its record stays as it is.':'which '+n+'s should this change?')+'</div><div class="btns ask">'+(pa?'<button class="sel" data-a="apply" data-s="day">'+n+'\'s record only</button>':lk?'':'<button class="sel" data-a="apply" data-s="once">'+w+' only</button>')+'<button'+(lk&&!pa?' class="sel"':'')+' data-a="apply" data-s="all">'+(lk?'next week':w)+' and every week after</button><button data-a="cancel">cancel</button></div></div>'}
 function sheet(){if(ed.ask)return ask();var e=ed,h='<div class="pnl"><h2>'+(e.i>=0?'edit exercise':'add exercise')+'</h2><div class="lbl">name</div><input type="text" id="sn" maxlength="40" value="'+esc(e.name)+'" placeholder="exercise name"><div class="seg"><button class="'+(e.mode==='reps'?'on':'')+'" data-a="mode" data-m="reps">sets x reps</button><button class="'+(e.mode==='hold'?'on':'')+'" data-a="mode" data-m="hold">hold time</button></div>';
  h+='<div class="two"><div><div class="lbl">sets</div><div class="stp"><button data-a="st" data-f="sets" data-v="-1">-</button><span class="num">'+e.sets+'</span><button data-a="st" data-f="sets" data-v="1">+</button></div></div>';
  h+=e.mode==='hold'?'<div><div class="lbl">seconds</div><div class="stp"><button data-a="st" data-f="secs" data-v="-5">-</button><span class="num">'+e.secs+'</span><button data-a="st" data-f="secs" data-v="5">+</button></div></div>':'<div><div class="lbl">reps</div><div class="stp"><button data-a="st" data-f="reps" data-v="-1">-</button><span class="num">'+e.reps+'</span><button data-a="st" data-f="reps" data-v="1">+</button></div></div>';
- h+='</div><div class="lbl">rest between sets</div><div class="chips">'+[30,60,90,120].map(function(r){return'<button class="'+(e.rest===r?'on':'')+'" data-a="rest" data-r="'+r+'">'+(r===120?'2 min':r+'s')+'</button>'}).join('')+'</div><div class="lbl">notes</div><input type="text" id="sx" maxlength="80" value="'+esc(e.note)+'" placeholder="cue or reminder (optional)">';
+ h+='</div>'+(past(e.k)?'<div class="lbl">sets done</div><div class="stp"><button data-a="st" data-f="done" data-v="-1">-</button><span class="num">'+Math.min(e.done==null?e.sets:e.done,e.sets)+'</span><button data-a="st" data-f="done" data-v="1">+</button></div>':'')+'<div class="lbl">rest between sets</div><div class="chips">'+[30,60,90,120].map(function(r){return'<button class="'+(e.rest===r?'on':'')+'" data-a="rest" data-r="'+r+'">'+(r===120?'2 min':r+'s')+'</button>'}).join('')+'</div><div class="lbl">notes</div><input type="text" id="sx" maxlength="80" value="'+esc(e.note)+'" placeholder="cue or reminder (optional)">';
  return h+'<div class="btns"><button class="sel" data-a="save">'+(e.i>=0?'save':'add to '+DN[sel])+'</button><button data-a="cancel">cancel</button>'+(e.i>=0?'<button data-a="copy">copy</button><button data-a="del">delete</button>':'')+'</div></div>'}
 function showSheet(){var s=$('#sh');if(ed){if(ed.ask)$('#toast').classList.remove('on');s.hidden=false;s.innerHTML=sheet()}else{s.hidden=true;s.innerHTML=''}}
 function cap(){if(!ed)return;var a=$('#sn'),b=$('#sx');if(a)ed.name=a.value;if(b)ed.note=b.value}
@@ -109,19 +119,21 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a]')
  if(a==='wprev'||a==='wnext'){dir=a==='wnext'?1:-1;wk+=dir;render();return}
  if(a==='wnow'){dir=wk<0?1:wk>0?-1:0;if(wk)sel=wd(new Date());wk=0;render();return}
  if(a==='add'){ed={k:selKey(),i:-1,name:'',mode:'reps',sets:3,reps:10,secs:30,rest:60,note:''};showSheet();return}
- if(a==='edit'){x=selKey();ed=Object.assign({},exOf(new Date(x+'T12:00:00'))[i],{i:i,k:x});showSheet();return}
+ if(a==='edit'){x=selKey();ed=Object.assign({},exOf(new Date(x+'T12:00:00'))[i],{i:i,k:x});if(past(x))ed.done=S.log[x]&&S.log[x].done[ed.id]||0;showSheet();return}
  if(a==='cancel'){ed=null;showSheet();return}
  if(a==='mode'){cap();ed.mode=b.dataset.m;showSheet();return}
- if(a==='st'){cap();var f=b.dataset.f;ed[f]=Math.max(f==='secs'?5:1,Math.min(f==='secs'?600:f==='sets'?20:200,ed[f]+(+b.dataset.v)));showSheet();return}
+ if(a==='st'){cap();var f=b.dataset.f;if(f==='done'){ed.done=Math.max(0,Math.min(ed.sets,Math.min(ed.done==null?ed.sets:ed.done,ed.sets)+(+b.dataset.v)));showSheet();return}ed[f]=Math.max(f==='secs'?5:1,Math.min(f==='secs'?600:f==='sets'?20:200,ed[f]+(+b.dataset.v)));showSheet();return}
  if(a==='rest'){cap();ed.rest=+b.dataset.r;showSheet();return}
  if(a==='save'){cap();if(!ed.name.trim()){toast('give it a name');return}x={id:ed.id||uid(),name:ed.name.trim(),mode:ed.mode,sets:ed.sets,reps:ed.reps,secs:ed.secs,rest:ed.rest,note:ed.note.trim()};
-  if(ed.i>=0){var was=exOf(new Date(ed.k+'T12:00:00'))[ed.i];if(Object.keys(x).every(function(f){return x[f]===was[f]})){ed=null;showSheet();return}}
-  ed.ask={x:x};showSheet();return}
- if(a==='del'){cap();ed.ask={del:true,x:exOf(new Date(ed.k+'T12:00:00'))[ed.i]};showSheet();return}
+  if(ed.i>=0){var was=exOf(new Date(ed.k+'T12:00:00'))[ed.i];if(Object.keys(x).every(function(f){return x[f]===was[f]})){
+   if(!past(ed.k)||ed.done===(S.log[ed.k]&&S.log[ed.k].done[x.id]||0)){ed=null;showSheet();return}
+   ed.ask={x:x,done:ed.done,only:true};confirmEdit();return}}
+  ed.ask={x:x,done:ed.done};confirmEdit();return}
+ if(a==='mark'){var m=snap(new Date(selKey()+'T12:00:00'));m.fin=!m.fin;if(m.fin&&!m.ex.some(function(y){return m.done[y.id]}))m.ex.forEach(function(y){m.done[y.id]=y.sets});save();render();toast(m.fin?'workout recorded':'marked not done');return}
+ if(a==='del'){cap();ed.ask={del:true,x:exOf(new Date(ed.k+'T12:00:00'))[ed.i]};confirmEdit();return}
  if(a==='copy'||a==='copyday'){x=exOf(new Date((ed?ed.k:selKey())+'T12:00:00'));clip=copy(a==='copy'?[x[ed.i]]:x);ed=null;showSheet();render();toast('copied. pick a day and tap paste');return}
- if(a==='paste'){ed={k:selKey(),i:-1,ask:{xs:clip.map(function(y){return Object.assign({},y,{id:uid()})})}};showSheet();return}
- if(a==='apply'){var q=ed.ask,k=ed.k,lk=locked(k),nx=addDays(new Date(k+'T12:00:00'),7);(q.xs||[q.x]).forEach(function(y){change(k,y,q.del,b.dataset.s)});
-  if(ed.i<0&&!lk)added=exOf(new Date(k+'T12:00:00')).length-1;ed=null;showSheet();render();if(lk)toast('saved from '+short(nx)+' on');return}
+ if(a==='paste'){ed={k:selKey(),i:-1,ask:{xs:clip.map(function(y){return Object.assign({},y,{id:uid()})})}};confirmEdit();return}
+ if(a==='apply'){apply(b.dataset.s);return}
  if(a==='plantoday'){tab='week';wk=0;sel=wd(new Date());render();return}
  if(a==='logset'){logSet();return}
  if(a==='starthold'){var L3=snap(new Date()),cur=L3.ex.filter(function(y){return(L3.done[y.id]||0)<y.sets})[0];hold={end:Date.now()+cur.secs*1000,total:cur.secs};render();return}
